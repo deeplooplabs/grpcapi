@@ -18,9 +18,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/deeplooplabs/grpcapi/authn"
+	"github.com/deeplooplabs/grpcapi/authn/jwt"
 	jwtlib "github.com/golang-jwt/jwt/v5"
-	"github.com/lynxland/grpcapi/authn"
-	"github.com/lynxland/grpcapi/authn/jwt"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

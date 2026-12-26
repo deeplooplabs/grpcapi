@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/lynxland/grpcapi/audit"
-	"github.com/lynxland/grpcapi/contextx"
-	"github.com/lynxland/grpcapi/principal"
+	"github.com/deeplooplabs/grpcapi/audit"
+	"github.com/deeplooplabs/grpcapi/contextx"
+	"github.com/deeplooplabs/grpcapi/principal"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

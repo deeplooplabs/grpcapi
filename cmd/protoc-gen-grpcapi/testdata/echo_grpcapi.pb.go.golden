@@ -6,8 +6,8 @@ package echov1
 
 import (
 	context "context"
+	server "github.com/deeplooplabs/grpcapi/server"
 	runtime "github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
-	server "github.com/lynxland/grpcapi/server"
 	grpc "google.golang.org/grpc"
 )
 

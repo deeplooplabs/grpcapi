@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/lynxland/grpcapi/csrf"
+	"github.com/deeplooplabs/grpcapi/csrf"
 )
 
 func TestSafeMethodBypasses(t *testing.T) {

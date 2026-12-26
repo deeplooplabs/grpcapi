@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lynxland/grpcapi/policy"
-	"github.com/lynxland/grpcapi/surface"
+	"github.com/deeplooplabs/grpcapi/policy"
+	"github.com/deeplooplabs/grpcapi/surface"
 )
 
 // RouteTableOptions 是 AssertRouteTable 的输入。

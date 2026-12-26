@@ -6,9 +6,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/lynxland/grpcapi/authz"
-	"github.com/lynxland/grpcapi/policy"
-	"github.com/lynxland/grpcapi/principal"
+	"github.com/deeplooplabs/grpcapi/authz"
+	"github.com/deeplooplabs/grpcapi/policy"
+	"github.com/deeplooplabs/grpcapi/principal"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

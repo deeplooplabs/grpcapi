@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/netip"
 
-	"github.com/lynxland/grpcapi/contextx"
+	"github.com/deeplooplabs/grpcapi/contextx"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
 )

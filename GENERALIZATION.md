@@ -411,7 +411,7 @@ syntax = "proto3";
 package grpcapi.v1;
 import "google/protobuf/descriptor.proto";
 
-option go_package = "github.com/lynxland/grpcapi/genproto/grpcapi/v1;grpcapiv1";
+option go_package = "github.com/deeplooplabs/grpcapi/genproto/grpcapi/v1;grpcapiv1";
 
 message APISpec {
   string api = 1;              // public / internal / partner；空 = 默认面
@@ -798,7 +798,7 @@ type Provider interface {
 默认：
 
 ```go
-import "github.com/lynxland/grpcapi/policy/protopolicy"
+import "github.com/deeplooplabs/grpcapi/policy/protopolicy"
 
 policy.Options{
     MaxSchemaVersion: 1, // 全局上限，默认 1；FileSpec 声明更高版本时构建失败
@@ -2048,7 +2048,7 @@ method、path、label、exposure，让「路由到底挂了什么」不再靠猜
 | 校验器 | `interceptor.NewValidate()` | protovalidate 内置 | 其他校验库 |
 | 链顺序 | `interceptor.Stage` | 内置顺序常量 | recovery/metrics/custom |
 | proto 路由装配 | `server.Registration` | `server.New` 自动装配 | gRPC 注册 + gateway 注册 + descriptor |
-| 自有 runner 集成 | `Server.GRPCServer()` / `Server.HTTPHandler()` | 裸 server / handler 交接 | lynx 等宿主框架驱动生命周期,保留装配与启动断言 |
+| 自有 runner 集成 | `Server.GRPCServer()` / `Server.HTTPHandler()`；`*Server` 直接满足 igniti `Unit` | 裸 server / handler 交接或 `igniti.Run` 直接托管 | igniti 等宿主框架驱动生命周期,保留装配与启动断言 |
 | 多 API / 前缀 | `server.APIConfig` | 单 API 面 | 按前缀/API 面拆 mux |
 | 额外 HTTP 路由 | `server.ExtraRoute` | 无 | health/webhook/static 等逃生口 |
 | HTTP 中间件 | `server.HTTPMiddleware` | 无内置（body limit/CSRF/access log 由 server 自动挂） | 全局/API 面作用域 |

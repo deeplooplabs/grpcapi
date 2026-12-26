@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	echov1 "github.com/lynxland/grpcapi/example/echo/v1"
-	"github.com/lynxland/grpcapi/openapi"
-	"github.com/lynxland/grpcapi/policy"
-	"github.com/lynxland/grpcapi/policy/protopolicy"
-	"github.com/lynxland/grpcapi/surface"
+	echov1 "github.com/deeplooplabs/grpcapi/example/echo/v1"
+	"github.com/deeplooplabs/grpcapi/openapi"
+	"github.com/deeplooplabs/grpcapi/policy"
+	"github.com/deeplooplabs/grpcapi/policy/protopolicy"
+	"github.com/deeplooplabs/grpcapi/surface"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 

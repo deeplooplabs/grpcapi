@@ -7,10 +7,10 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/deeplooplabs/grpcapi/gateway"
+	"github.com/deeplooplabs/grpcapi/policy"
+	"github.com/deeplooplabs/grpcapi/surface"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
-	"github.com/lynxland/grpcapi/gateway"
-	"github.com/lynxland/grpcapi/policy"
-	"github.com/lynxland/grpcapi/surface"
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )

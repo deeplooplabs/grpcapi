@@ -6,10 +6,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/lynxland/grpcapi/example/echo/v1"
-	"github.com/lynxland/grpcapi/policy"
-	"github.com/lynxland/grpcapi/policy/scope"
-	"github.com/lynxland/grpcapi/principal"
+	"github.com/deeplooplabs/grpcapi/example/echo/v1"
+	"github.com/deeplooplabs/grpcapi/policy"
+	"github.com/deeplooplabs/grpcapi/policy/scope"
+	"github.com/deeplooplabs/grpcapi/principal"
 )
 
 func TestGrantsInstance(t *testing.T) {

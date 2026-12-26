@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/lynxland/grpcapi/gateway"
-	"github.com/lynxland/grpcapi/principal"
+	"github.com/deeplooplabs/grpcapi/gateway"
+	"github.com/deeplooplabs/grpcapi/principal"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"

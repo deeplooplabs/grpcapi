@@ -6,9 +6,9 @@ import (
 	"net"
 	"testing"
 
-	"github.com/lynxland/grpcapi/contextx"
-	"github.com/lynxland/grpcapi/interceptor"
-	testvalidatev1 "github.com/lynxland/grpcapi/interceptor/testdata/gen/testvalidate/v1"
+	"github.com/deeplooplabs/grpcapi/contextx"
+	"github.com/deeplooplabs/grpcapi/interceptor"
+	testvalidatev1 "github.com/deeplooplabs/grpcapi/interceptor/testdata/gen/testvalidate/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"

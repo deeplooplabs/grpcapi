@@ -11,9 +11,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/lynxland/grpcapi/contextx"
-	"github.com/lynxland/grpcapi/interceptor"
-	"github.com/lynxland/grpcapi/principal"
+	"github.com/deeplooplabs/grpcapi/contextx"
+	"github.com/deeplooplabs/grpcapi/interceptor"
+	"github.com/deeplooplabs/grpcapi/principal"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

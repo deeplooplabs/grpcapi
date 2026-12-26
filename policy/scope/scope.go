@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lynxland/grpcapi/policy"
+	"github.com/deeplooplabs/grpcapi/policy"
 )
 
 // Options 是 scope kind 的配置。

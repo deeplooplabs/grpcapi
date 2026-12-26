@@ -2,6 +2,7 @@ package server_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -11,13 +12,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/deeplooplabs/grpcapi/example/echo/v1"
+	"github.com/deeplooplabs/grpcapi/interceptor"
+	"github.com/deeplooplabs/grpcapi/openapi"
+	"github.com/deeplooplabs/grpcapi/policy"
+	"github.com/deeplooplabs/grpcapi/policy/protopolicy"
+	"github.com/deeplooplabs/grpcapi/server"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
-	"github.com/lynxland/grpcapi/example/echo/v1"
-	"github.com/lynxland/grpcapi/interceptor"
-	"github.com/lynxland/grpcapi/openapi"
-	"github.com/lynxland/grpcapi/policy"
-	"github.com/lynxland/grpcapi/policy/protopolicy"
-	"github.com/lynxland/grpcapi/server"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
@@ -495,9 +496,9 @@ func TestServerHTTPBodyLimitDecoupled(t *testing.T) {
 	}
 }
 
-// lynx 形态集成：宿主框架用自己的 http.Server 包住 HTTPHandler、自管 gRPC
+// igniti 形态集成：宿主框架用自己的 http.Server 包住 HTTPHandler、自管 gRPC
 // listener——server.New 只负责装配与启动断言,不与宿主 runner 争夺生命周期。
-func TestServerLynxStyleIntegration(t *testing.T) {
+func TestServerIgnitiStyleIntegration(t *testing.T) {
 	s, err := server.New(context.Background(), server.Config{
 		Policy:               testSet(t),
 		Services:             []server.Registration{testRegistration(t)},
@@ -520,8 +521,8 @@ func TestServerLynxStyleIntegration(t *testing.T) {
 	}
 	go func() { _ = grpcSrv.Serve(grpcLis) }()
 
-	// HTTP 侧：httptest.NewServer 正是 lynxhttp.NewServer(handler) 的形态
-	//(外部 http.Server 包住我们的 handler)。
+	// HTTP 侧：httptest.NewServer 正是 igniti 的 http.New(srv, ln) 适配形态
+	//（外部 http.Server 包住我们的 handler）。
 	handler := s.HTTPHandler()
 	if handler == nil {
 		t.Fatal("HTTPHandler() = nil")
@@ -659,5 +660,225 @@ func TestServerServesOpenAPIDoc(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("server did not shut down")
+	}
+}
+
+// igniti.Unit 是结构化接口（不 import igniti 也能在编译期确认形状）。
+type ignitiUnit interface {
+	Run(ctx context.Context) error
+	Shutdown(ctx context.Context) error
+}
+
+var _ ignitiUnit = (*server.Server)(nil)
+
+// TestServerAsIgnitiUnit 模拟 igniti.Run 的并发关停时序：取消 workCtx 后
+// 并发调用 Shutdown(stopCtx)。Server 必须幂等、无竞态，Run 返回 nil。
+func TestServerAsIgnitiUnit(t *testing.T) {
+	s, err := server.New(context.Background(), server.Config{
+		Policy:               testSet(t),
+		Services:             []server.Registration{testRegistration(t)},
+		GRPCAddr:             "127.0.0.1:0",
+		HTTPAddr:             "127.0.0.1:0",
+		DisableHealth:        true,
+		AllowNoAuthenticator: true,
+	})
+	if err != nil {
+		t.Fatalf("server.New: %v", err)
+	}
+	workCtx, cancelWork := context.WithCancel(context.Background())
+	runDone := make(chan error, 1)
+	go func() { runDone <- s.Run(workCtx) }()
+
+	var httpAddr string
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		_, httpAddr = s.Addrs()
+		if httpAddr != "" {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if httpAddr == "" {
+		cancelWork()
+		t.Fatal("server did not start")
+	}
+	resp, err := http.Get("http://" + httpAddr + "/v1/echo:ping")
+	if err != nil {
+		cancelWork()
+		t.Fatalf("GET ping: %v", err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != 200 || !strings.Contains(string(body), "pong") {
+		cancelWork()
+		t.Fatalf("ping status=%d body=%s", resp.StatusCode, body)
+	}
+
+	// igniti 停止阶段：先取消 workCtx，再以独立预算并发调用 Shutdown。
+	cancelWork()
+	stopCtx, cancelStop := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancelStop()
+	shutdownErrCh := make(chan error, 2)
+	go func() { shutdownErrCh <- s.Shutdown(stopCtx) }()
+	go func() { shutdownErrCh <- s.Shutdown(stopCtx) }()
+
+	select {
+	case err := <-runDone:
+		if err != nil {
+			t.Fatalf("Run after cancel = %v, want nil", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Run did not return after stop")
+	}
+	for i := 0; i < 2; i++ {
+		select {
+		case err := <-shutdownErrCh:
+			if err != nil {
+				t.Fatalf("Shutdown = %v, want nil", err)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("Shutdown did not return")
+		}
+	}
+	// 幂等：再次 Shutdown 立即返回同一结果。
+	if err := s.Shutdown(context.Background()); err != nil {
+		t.Fatalf("repeat Shutdown = %v, want nil", err)
+	}
+}
+
+// TestServerShutdownDeadlineForcesHTTPClose：HTTP 预算耗尽必须强制断开在途
+// 请求（igniti Unit 契约：预算到期主动强制收尾并返回错误）。
+func TestServerShutdownDeadlineForcesHTTPClose(t *testing.T) {
+	entered := make(chan struct{})
+	s, err := server.New(context.Background(), server.Config{
+		GRPCAddr:             "127.0.0.1:0",
+		HTTPAddr:             "127.0.0.1:0",
+		DisableHealth:        true,
+		AllowNoAuthenticator: true,
+		ExtraRoutes: []server.ExtraRoute{
+			server.GET("/block", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				close(entered)
+				<-r.Context().Done() // 连接被强制断开后 ctx 取消
+			})).Public(),
+		},
+	})
+	if err != nil {
+		t.Fatalf("server.New: %v", err)
+	}
+	runDone := make(chan error, 1)
+	go func() { runDone <- s.Run(context.Background()) }()
+
+	var httpAddr string
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		_, httpAddr = s.Addrs()
+		if httpAddr != "" {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if httpAddr == "" {
+		t.Fatal("server did not start")
+	}
+	getDone := make(chan error, 1)
+	go func() {
+		resp, err := http.Get("http://" + httpAddr + "/block")
+		if err == nil {
+			resp.Body.Close()
+		}
+		getDone <- err
+	}()
+	select {
+	case <-entered:
+	case <-time.After(2 * time.Second):
+		t.Fatal("handler did not start")
+	}
+
+	stopCtx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	err = s.Shutdown(stopCtx)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("Shutdown = %v, want DeadlineExceeded", err)
+	}
+	if d := time.Since(start); d > 2*time.Second {
+		t.Fatalf("Shutdown did not force close in time: %v", d)
+	}
+	select {
+	case <-getDone:
+	case <-time.After(2 * time.Second):
+		t.Fatal("in-flight HTTP request was not force-closed")
+	}
+	select {
+	case err := <-runDone:
+		if err != nil {
+			t.Fatalf("Run after external Shutdown = %v, want nil", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("Run did not return after external Shutdown")
+	}
+}
+
+// TestServerRunGracefulCancelReturnsNilEvenOnShutdownError：Run 在 ctx 取消
+// 路径按 igniti 契约返回 nil；关停错误保留在 Shutdown 返回值中可查。
+func TestServerRunGracefulCancelReturnsNilEvenOnShutdownError(t *testing.T) {
+	entered := make(chan struct{})
+	s, err := server.New(context.Background(), server.Config{
+		GRPCAddr:             "127.0.0.1:0",
+		HTTPAddr:             "127.0.0.1:0",
+		DisableHealth:        true,
+		AllowNoAuthenticator: true,
+		ShutdownTimeout:      100 * time.Millisecond,
+		ExtraRoutes: []server.ExtraRoute{
+			server.GET("/block", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				close(entered)
+				<-r.Context().Done()
+			})).Public(),
+		},
+	})
+	if err != nil {
+		t.Fatalf("server.New: %v", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	runDone := make(chan error, 1)
+	go func() { runDone <- s.Run(ctx) }()
+
+	var httpAddr string
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		_, httpAddr = s.Addrs()
+		if httpAddr != "" {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if httpAddr == "" {
+		cancel()
+		t.Fatal("server did not start")
+	}
+	go func() {
+		resp, err := http.Get("http://" + httpAddr + "/block")
+		if err == nil {
+			resp.Body.Close()
+		}
+	}()
+	select {
+	case <-entered:
+	case <-time.After(2 * time.Second):
+		cancel()
+		t.Fatal("handler did not start")
+	}
+
+	cancel()
+	select {
+	case err := <-runDone:
+		if err != nil {
+			t.Fatalf("Run after graceful cancel = %v, want nil", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("Run did not finish bounded shutdown")
+	}
+	if err := s.Shutdown(context.Background()); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("Shutdown after timeout = %v, want stored DeadlineExceeded", err)
 	}
 }

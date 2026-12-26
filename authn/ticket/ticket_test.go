@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/lynxland/grpcapi/authn"
-	"github.com/lynxland/grpcapi/authn/ticket"
-	"github.com/lynxland/grpcapi/principal"
+	"github.com/deeplooplabs/grpcapi/authn"
+	"github.com/deeplooplabs/grpcapi/authn/ticket"
+	"github.com/deeplooplabs/grpcapi/principal"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

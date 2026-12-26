@@ -7,10 +7,10 @@ import (
 	"log"
 	"math"
 
-	echov1 "github.com/lynxland/grpcapi/example/echo/v1"
-	"github.com/lynxland/grpcapi/policy"
-	"github.com/lynxland/grpcapi/policy/protopolicy"
-	"github.com/lynxland/grpcapi/server"
+	echov1 "github.com/deeplooplabs/grpcapi/example/echo/v1"
+	"github.com/deeplooplabs/grpcapi/policy"
+	"github.com/deeplooplabs/grpcapi/policy/protopolicy"
+	"github.com/deeplooplabs/grpcapi/server"
 )
 
 func main() {

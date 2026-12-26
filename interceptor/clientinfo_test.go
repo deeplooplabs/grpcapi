@@ -5,8 +5,8 @@ import (
 	"net"
 	"testing"
 
-	"github.com/lynxland/grpcapi/contextx"
-	"github.com/lynxland/grpcapi/interceptor"
+	"github.com/deeplooplabs/grpcapi/contextx"
+	"github.com/deeplooplabs/grpcapi/interceptor"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"

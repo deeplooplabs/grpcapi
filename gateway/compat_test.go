@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lynxland/grpcapi/gateway"
+	"github.com/deeplooplabs/grpcapi/gateway"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

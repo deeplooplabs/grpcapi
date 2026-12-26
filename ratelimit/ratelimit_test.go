@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lynxland/grpcapi/principal"
-	"github.com/lynxland/grpcapi/ratelimit"
+	"github.com/deeplooplabs/grpcapi/principal"
+	"github.com/deeplooplabs/grpcapi/ratelimit"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"

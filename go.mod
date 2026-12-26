@@ -1,4 +1,4 @@
-module github.com/lynxland/grpcapi
+module github.com/deeplooplabs/grpcapi
 
 go 1.26.0
 
@@ -8,9 +8,9 @@ require (
 	buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go v1.36.12-20260825204119-511051f7f437.1
 	buf.build/go/protovalidate v1.4.0
 	github.com/coder/websocket v1.8.15
+	github.com/deeplooplabs/grpcapi/genproto v0.5.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.29.0
-	github.com/lynxland/grpcapi/genproto v0.4.0
 	google.golang.org/genproto/googleapis/api v0.0.0-20260819154853-08b0e4226688
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260819154853-08b0e4226688
 	google.golang.org/grpc v1.83.2
@@ -28,4 +28,4 @@ require (
 	golang.org/x/text v0.42.0 // indirect
 )
 
-replace github.com/lynxland/grpcapi/genproto => ./genproto
+replace github.com/deeplooplabs/grpcapi/genproto => ./genproto

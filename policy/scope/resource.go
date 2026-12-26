@@ -33,7 +33,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/lynxland/grpcapi/policy"
+	"github.com/deeplooplabs/grpcapi/policy"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 

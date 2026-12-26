@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/lynxland/grpcapi/policy"
+	"github.com/deeplooplabs/grpcapi/policy"
 	"google.golang.org/grpc"
 )
 

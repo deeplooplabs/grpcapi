@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/lynxland/grpcapi/server"
-	"github.com/lynxland/grpcapi/testkit"
+	"github.com/deeplooplabs/grpcapi/server"
+	"github.com/deeplooplabs/grpcapi/testkit"
 )
 
 func TestNewServerExtraRoute(t *testing.T) {

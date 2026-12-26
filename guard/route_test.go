@@ -3,8 +3,8 @@ package guard
 import (
 	"testing"
 
-	"github.com/lynxland/grpcapi/policy"
-	"github.com/lynxland/grpcapi/surface"
+	"github.com/deeplooplabs/grpcapi/policy"
+	"github.com/deeplooplabs/grpcapi/surface"
 )
 
 func routeTestSet(t *testing.T) *policy.Set {

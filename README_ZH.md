@@ -4,8 +4,8 @@
 
 grpcapi 把「proto 声明 API + grpc-gateway 暴露」模式固化为可复用库：策略收集 +
 fail-closed 启动断言、认证/授权、标准拦截器链、gateway 装配件、守卫测试 helper。
-属于 [lynx](https://github.com/lynxland/lynx) 生态，但不依赖 lynx——直接依赖
-只有 gRPC 生态（grpc、grpc-gateway、protobuf、jwt、protovalidate）。
+属于 [igniti](https://github.com/deeplooplabs/igniti) 生态，但不依赖 igniti——
+直接依赖只有 gRPC 生态（grpc、grpc-gateway、protobuf、jwt、protovalidate）。
 
 ## 特性
 
@@ -32,7 +32,7 @@ fail-closed 启动断言、认证/授权、标准拦截器链、gateway 装配�
 ## 安装
 
 ```
-go get github.com/lynxland/grpcapi
+go get github.com/deeplooplabs/grpcapi
 ```
 
 需要 Go 1.26 及以上。proto 注解以独立 Buf 模块发布，见 [proto 分发](#proto-分发)。
@@ -90,8 +90,8 @@ service NoteService {
 
 ```go
 import (
-    "github.com/lynxland/grpcapi/policy"
-    "github.com/lynxland/grpcapi/policy/protopolicy"
+    "github.com/deeplooplabs/grpcapi/policy"
+    "github.com/deeplooplabs/grpcapi/policy/protopolicy"
 )
 
 set, err := policy.Build(ctx,
@@ -145,7 +145,7 @@ go build -o bin/protoc-gen-grpcapi ./cmd/protoc-gen-grpcapi
 plugins:
   - local: bin/protoc-gen-grpcapi
     out: .
-    opt: module=github.com/lynxland/grpcapi
+    opt: module=github.com/deeplooplabs/grpcapi
 ```
 
 生成 `NewNoteServiceRegistration(impl) server.Registration`。
@@ -178,6 +178,30 @@ if err := interceptor.AssertAllRegisteredHavePolicy(srv, set); err != nil {
     log.Fatal(err)
 }
 ```
+
+### 5. 交给 igniti 托管（可选）
+
+`*server.Server` 在结构上满足 igniti 的 `Unit` 契约（`Run(ctx) error` /
+`Shutdown(ctx) error`），无需 import igniti，同一个装配好的 server 可直接
+交给 `igniti.Run`：
+
+```go
+srv, err := server.New(ctx, cfg)
+if err != nil {
+    log.Fatal(err)
+}
+err = igniti.Run(ctx,
+    []igniti.Unit{igniti.Named("grpcapi", srv)},
+    igniti.WithSignals(os.Interrupt, syscall.SIGTERM),
+    igniti.WithShutdownTimeout(10*time.Second),
+)
+```
+
+`Run` 在优雅取消时返回 `nil`；关停失败由 `Shutdown` 返回（`Run` 同时记日志），
+不污染 igniti 的聚合结果。`Shutdown` 幂等且与 `Run` 并发安全；预算耗尽时强制
+断开 HTTP / gRPC 连接。若需要宿主分别托管传输层，`srv.GRPCServer()` 与
+`srv.HTTPHandler()` 可配合 igniti 的 `contrib/grpc`、`contrib/basics/http`
+适配器（收尾时记得调用 `srv.Shutdown` 释放内部 server 与 gateway 连接）。
 
 ## 守卫测试
 
@@ -259,12 +283,12 @@ policy: { require: [ { kind: "tenant" values: ["acme"] } ] }
 
 ## proto 分发
 
-proto 模块发布 BSR：`buf.build/lynxland/grpcapi`。项目 `buf.yaml` 登记 deps：
+proto 模块发布 BSR：`buf.build/deeplooplabs/grpcapi`。项目 `buf.yaml` 登记 deps：
 
 ```yaml
 version: v2
 deps:
-  - buf.build/lynxland/grpcapi
+  - buf.build/deeplooplabs/grpcapi
 ```
 
 proto 里 `import "grpcapi/v1/policy.proto"`。v3 已删除 `authz.proto`：旧注解

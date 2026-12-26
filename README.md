@@ -6,7 +6,7 @@ grpcapi turns the "declare your API in proto, serve it over gRPC and HTTP"
 pattern into a reusable library: policy collection with fail-closed startup
 assertions, authentication and authorization, a standard interceptor chain,
 a gateway assembly kit, and guard test helpers. It belongs to the
-[lynx](https://github.com/lynxland/lynx) ecosystem but does not depend on it —
+[igniti](https://github.com/deeplooplabs/igniti) ecosystem but does not depend on it —
 the only direct dependencies are the gRPC ecosystem itself (grpc,
 grpc-gateway, protobuf, jwt, protovalidate).
 
@@ -40,7 +40,7 @@ grpc-gateway, protobuf, jwt, protovalidate).
 ## Installation
 
 ```
-go get github.com/lynxland/grpcapi
+go get github.com/deeplooplabs/grpcapi
 ```
 
 Go 1.26 or newer is required. The proto annotations ship as a separate Buf
@@ -100,8 +100,8 @@ routing; do not maintain a second route table in Go.
 
 ```go
 import (
-    "github.com/lynxland/grpcapi/policy"
-    "github.com/lynxland/grpcapi/policy/protopolicy"
+    "github.com/deeplooplabs/grpcapi/policy"
+    "github.com/deeplooplabs/grpcapi/policy/protopolicy"
 )
 
 set, err := policy.Build(ctx,
@@ -157,7 +157,7 @@ go build -o bin/protoc-gen-grpcapi ./cmd/protoc-gen-grpcapi
 plugins:
   - local: bin/protoc-gen-grpcapi
     out: .
-    opt: module=github.com/lynxland/grpcapi
+    opt: module=github.com/deeplooplabs/grpcapi
 ```
 
 This generates `NewNoteServiceRegistration(impl) server.Registration`.
@@ -193,6 +193,33 @@ if err := interceptor.AssertAllRegisteredHavePolicy(srv, set); err != nil {
     log.Fatal(err)
 }
 ```
+
+### 5. Run under igniti (optional)
+
+`*server.Server` implements the igniti `Unit` contract structurally
+(`Run(ctx) error` / `Shutdown(ctx) error`) without importing igniti, so the
+same assembled server can be supervised by `igniti.Run`:
+
+```go
+srv, err := server.New(ctx, cfg)
+if err != nil {
+    log.Fatal(err)
+}
+err = igniti.Run(ctx,
+    []igniti.Unit{igniti.Named("grpcapi", srv)},
+    igniti.WithSignals(os.Interrupt, syscall.SIGTERM),
+    igniti.WithShutdownTimeout(10*time.Second),
+)
+```
+
+`Run` returns `nil` on graceful cancellation; shutdown failures are reported
+by `Shutdown` (and logged by `Run`) so igniti's aggregate result stays clean.
+`Shutdown` is idempotent, concurrency-safe with `Run`, and force-closes HTTP /
+gRPC connections when the shutdown budget expires. If your host framework
+needs to own the transports separately, `srv.GRPCServer()` and
+`srv.HTTPHandler()` pair with igniti's `contrib/grpc` and
+`contrib/basics/http` adapters (remember to call `srv.Shutdown` on teardown to
+release the internal server and gateway connection).
 
 ## Testing guards
 
@@ -281,12 +308,12 @@ policy: { require: [ { kind: "tenant" values: ["acme"] } ] }
 ## Proto distribution
 
 The proto module is published to the Buf Schema Registry:
-`buf.build/lynxland/grpcapi`. Register it in your project's `buf.yaml`:
+`buf.build/deeplooplabs/grpcapi`. Register it in your project's `buf.yaml`:
 
 ```yaml
 version: v2
 deps:
-  - buf.build/lynxland/grpcapi
+  - buf.build/deeplooplabs/grpcapi
 ```
 
 Then `import "grpcapi/v1/policy.proto"` in your protos. v3 removed

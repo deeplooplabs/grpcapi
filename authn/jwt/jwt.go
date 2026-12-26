@@ -9,9 +9,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/deeplooplabs/grpcapi/authn"
+	"github.com/deeplooplabs/grpcapi/principal"
 	jwtlib "github.com/golang-jwt/jwt/v5"
-	"github.com/lynxland/grpcapi/authn"
-	"github.com/lynxland/grpcapi/principal"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

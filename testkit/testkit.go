@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lynxland/grpcapi/authn"
-	"github.com/lynxland/grpcapi/policy"
-	"github.com/lynxland/grpcapi/principal"
-	"github.com/lynxland/grpcapi/server"
+	"github.com/deeplooplabs/grpcapi/authn"
+	"github.com/deeplooplabs/grpcapi/policy"
+	"github.com/deeplooplabs/grpcapi/principal"
+	"github.com/deeplooplabs/grpcapi/server"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -72,8 +72,8 @@ func NewServer(t testing.TB, cfg server.Config) *Server {
 		}
 		select {
 		case err := <-done:
-			// Run 取消路径返回 Shutdown 的结果（nil = 优雅退出）；
-			// 非nil 说明装配体在清理时出了问题，测试必须看到。
+			// Run 在 ctx 取消路径按 igniti.Unit 契约返回 nil；Serve 异常等
+			// 运行期失败仍返回非 nil，测试必须看到。
 			if err != nil {
 				t.Errorf("testkit: server.Run after cancel: %v", err)
 			}

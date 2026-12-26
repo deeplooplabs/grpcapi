@@ -8,7 +8,7 @@ import (
 	"context"
 	"sync"
 
-	"github.com/lynxland/grpcapi/interceptor"
+	"github.com/deeplooplabs/grpcapi/interceptor"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

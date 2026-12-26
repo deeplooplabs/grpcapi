@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lynxland/grpcapi/interceptor"
+	"github.com/deeplooplabs/grpcapi/interceptor"
 	"google.golang.org/grpc"
 )
 

@@ -17,9 +17,9 @@ import (
 	"testing"
 	"time"
 
-	echov1 "github.com/lynxland/grpcapi/example/echo/v1"
-	"github.com/lynxland/grpcapi/gateway"
-	"github.com/lynxland/grpcapi/server"
+	echov1 "github.com/deeplooplabs/grpcapi/example/echo/v1"
+	"github.com/deeplooplabs/grpcapi/gateway"
+	"github.com/deeplooplabs/grpcapi/server"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 )

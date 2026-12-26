@@ -8,7 +8,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/lynxland/grpcapi/gateway"
+	"github.com/deeplooplabs/grpcapi/gateway"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

@@ -14,8 +14,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/lynxland/grpcapi/authn"
-	"github.com/lynxland/grpcapi/principal"
+	"github.com/deeplooplabs/grpcapi/authn"
+	"github.com/deeplooplabs/grpcapi/principal"
 )
 
 // Store 兑换票据。实现语义：

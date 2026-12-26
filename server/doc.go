@@ -27,6 +27,20 @@
 // 避免把传输凭证带进进程内回环。因此 Registration.RegisterGRPC 可能被
 // 调用两次——回调必须复用同一个 service 实现，不要每次新建带状态对象。
 //
+// # igniti 集成
+//
+// *Server 的 Run/Shutdown 满足 igniti.Unit 契约（结构化满足，无需 import
+// igniti），可直接交给 igniti.Run：
+//
+//	srv, _ := server.New(ctx, cfg)
+//	err := igniti.Run(ctx, []igniti.Unit{igniti.Named("grpcapi", srv)},
+//	    igniti.WithShutdownTimeout(10*time.Second))
+//
+// ctx 取消时 Run 返回 nil，关停错误由 Shutdown 返回（或再次调用 Shutdown
+// 取回）；并发/重复 Shutdown 幂等，预算耗尽时 HTTP 强制 Close、gRPC 强制
+// Stop。需要宿主框架分别托管传输层时，用 GRPCServer / HTTPHandler 配合
+// igniti 的 contrib/grpc 与 contrib/basics/http 适配器。
+//
 // # 逃生口
 //
 // 默认值安全但克制：NetworkDial 切换网络回环、ExtraRoutes 挂原生 HTTP

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/lynxland/grpcapi/surface"
+	"github.com/deeplooplabs/grpcapi/surface"
 )
 
 // ManifestConfig 是策略 manifest 快照配置。

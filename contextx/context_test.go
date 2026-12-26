@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/lynxland/grpcapi/contextx"
+	"github.com/deeplooplabs/grpcapi/contextx"
 )
 
 func TestClientInfoRoundTrip(t *testing.T) {

@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/lynxland/grpcapi/cors"
+	"github.com/deeplooplabs/grpcapi/cors"
 )
 
 func echoHandler() http.Handler {

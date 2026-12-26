@@ -5,8 +5,8 @@ package protopolicy
 import (
 	"fmt"
 
-	grpcapiv1 "github.com/lynxland/grpcapi/genproto/grpcapi/v1"
-	"github.com/lynxland/grpcapi/policy"
+	grpcapiv1 "github.com/deeplooplabs/grpcapi/genproto/grpcapi/v1"
+	"github.com/deeplooplabs/grpcapi/policy"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )

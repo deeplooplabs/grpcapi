@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/lynxland/grpcapi/principal"
+	"github.com/deeplooplabs/grpcapi/principal"
 )
 
 func TestContextRoundTrip(t *testing.T) {

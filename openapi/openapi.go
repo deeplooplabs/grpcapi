@@ -16,8 +16,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/lynxland/grpcapi/policy"
-	"github.com/lynxland/grpcapi/surface"
+	"github.com/deeplooplabs/grpcapi/policy"
+	"github.com/deeplooplabs/grpcapi/surface"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 

@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/lynxland/grpcapi/gateway"
-	"github.com/lynxland/grpcapi/policy"
+	"github.com/deeplooplabs/grpcapi/gateway"
+	"github.com/deeplooplabs/grpcapi/policy"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

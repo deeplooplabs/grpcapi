@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lynxland/grpcapi/surface"
+	"github.com/deeplooplabs/grpcapi/surface"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 

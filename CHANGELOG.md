@@ -4,6 +4,29 @@
 [README](./README.md)「版本」章节。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
 
+## [v0.6.0] — 2026-12-27
+
+### 破坏性变更：模块路径迁移 deeplooplabs + igniti 适配
+
+- **Go module**：`github.com/lynxland/grpcapi` → `github.com/deeplooplabs/grpcapi`；
+  `genproto` 子模块同步迁至 `github.com/deeplooplabs/grpcapi/genproto`（tag
+  `genproto/v0.5.0`）。全部 import、plugin 模板与 golden 随迁；API 面零变化。
+- **BSR**：proto 模块 `buf.build/lynxland/grpcapi` → `buf.build/deeplooplabs/grpcapi`；
+  下游 `buf.yaml` 同步替换后执行 `buf dep update`。
+- **proto `go_package` 随迁**（`github.com/deeplooplabs/grpcapi/genproto/grpcapi/v1;grpcapiv1`），
+  genproto / example / interceptor testdata 生成物经 `buf generate` 重新生成
+  （descriptor 内嵌 go_package，长度前缀随串长变化，不可文本替换）。
+- **适配 igniti**：`server.Server` 的 `Run`/`Shutdown` 按 igniti `Unit` 契约
+  收紧（结构化满足，无需 import igniti，直接 `igniti.Run(ctx, []igniti.Unit{srv})`）：
+  - `Run` 在 ctx 取消（优雅停止）时返回 `nil`；关停错误保留在 `Shutdown`
+    返回值（可重复调用取回），不再让 `Run` 的错误污染 igniti 聚合结果。
+  - `Shutdown` 幂等且并发安全（`sync.Once` 共享一次关停，与 `Run` 并发
+    交错安全）；ctx 预算耗尽时 HTTP 强制 `Close`、gRPC 强制 `Stop` 并返回
+    包含 `ctx.Err()` 的错误，与 igniti 的 `Unit` 契约一致。
+  - 既有 `GRPCServer()` / `HTTPHandler()` 逃生口文档对齐 igniti 的
+    `contrib/grpc` 与 `contrib/basics/http` 适配器。
+- 版本约束同前：旧版本（≤ v0.5.0、genproto ≤ v0.4.0）仅能经旧路径解析。
+
 ## [v0.5.0] — 2026-11-02
 
 ### 破坏性变更：模块路径随 GitHub 机构更名迁移（lynx-go → lynxland）
@@ -176,10 +199,11 @@
 - 首个 tag。**不可用**：go.mod 对 `genproto` 的 require 是未发布的
   零值伪版本，外部解析必失败——请从 v0.2.0 起用。
 
-[Unreleased]: https://github.com/lynxland/grpcapi/compare/v0.5.0...HEAD
-[v0.5.0]: https://github.com/lynxland/grpcapi/compare/v0.4.0...v0.5.0
-[v0.4.0]: https://github.com/lynxland/grpcapi/compare/v0.3.0...v0.4.0
-[v0.3.0]: https://github.com/lynxland/grpcapi/compare/v0.2.1...v0.3.0
-[v0.2.1]: https://github.com/lynxland/grpcapi/compare/v0.2.0...v0.2.1
-[v0.2.0]: https://github.com/lynxland/grpcapi/compare/v0.1.0...v0.2.0
-[v0.1.0]: https://github.com/lynxland/grpcapi/releases/tag/v0.1.0
+[Unreleased]: https://github.com/deeplooplabs/grpcapi/compare/v0.6.0...HEAD
+[v0.6.0]: https://github.com/deeplooplabs/grpcapi/compare/v0.5.0...v0.6.0
+[v0.5.0]: https://github.com/deeplooplabs/grpcapi/compare/v0.4.0...v0.5.0
+[v0.4.0]: https://github.com/deeplooplabs/grpcapi/compare/v0.3.0...v0.4.0
+[v0.3.0]: https://github.com/deeplooplabs/grpcapi/compare/v0.2.1...v0.3.0
+[v0.2.1]: https://github.com/deeplooplabs/grpcapi/compare/v0.2.0...v0.2.1
+[v0.2.0]: https://github.com/deeplooplabs/grpcapi/compare/v0.1.0...v0.2.0
+[v0.1.0]: https://github.com/deeplooplabs/grpcapi/releases/tag/v0.1.0

@@ -14,16 +14,16 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lynxland/grpcapi/authn"
-	"github.com/lynxland/grpcapi/authz"
-	"github.com/lynxland/grpcapi/cors"
-	"github.com/lynxland/grpcapi/csrf"
-	"github.com/lynxland/grpcapi/gateway"
-	"github.com/lynxland/grpcapi/interceptor"
-	"github.com/lynxland/grpcapi/openapi"
-	"github.com/lynxland/grpcapi/policy"
-	"github.com/lynxland/grpcapi/policy/protopolicy"
-	"github.com/lynxland/grpcapi/surface"
+	"github.com/deeplooplabs/grpcapi/authn"
+	"github.com/deeplooplabs/grpcapi/authz"
+	"github.com/deeplooplabs/grpcapi/cors"
+	"github.com/deeplooplabs/grpcapi/csrf"
+	"github.com/deeplooplabs/grpcapi/gateway"
+	"github.com/deeplooplabs/grpcapi/interceptor"
+	"github.com/deeplooplabs/grpcapi/openapi"
+	"github.com/deeplooplabs/grpcapi/policy"
+	"github.com/deeplooplabs/grpcapi/policy/protopolicy"
+	"github.com/deeplooplabs/grpcapi/surface"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
@@ -128,6 +128,11 @@ type Server struct {
 	routes         []surface.RouteInfo
 	ops            []policy.Operation
 	serveOnce      sync.Once
+
+	shutdownOnce   sync.Once
+	shutdownDone   chan struct{}
+	shutdownCancel context.CancelFunc
+	shutdownErr    error
 
 	mu       sync.Mutex
 	grpcAddr string
@@ -256,12 +261,13 @@ func New(ctx context.Context, cfg Config) (*Server, error) {
 	}
 
 	srv := &Server{
-		cfg:    cfg,
-		logger: cfg.Logger,
-		set:    set,
-		surf:   surf,
-		chain:  chain,
-		ops:    set.Operations(),
+		cfg:          cfg,
+		logger:       cfg.Logger,
+		set:          set,
+		surf:         surf,
+		chain:        chain,
+		ops:          set.Operations(),
+		shutdownDone: make(chan struct{}),
 	}
 
 	if err := srv.buildGRPC(); err != nil {
@@ -975,26 +981,32 @@ func (s *Server) Routes() []surface.RouteInfo {
 }
 
 // GRPCServer 返回装配完成的对外 gRPC server（服务注册、拦截器链、health、
-// 反射）。供 lynx 等自有 runner 驱动生命周期：调用方自管 listener 与
-// Serve/GracefulStop；Server.Shutdown 会 GracefulStop 同一实例，两者可混用。
-// DisableGRPC 时返回 nil。
+// 反射）。供 igniti 等宿主框架的 gRPC 适配器驱动生命周期：调用方自管
+// listener 与 Serve/GracefulStop；Server.Shutdown 会 GracefulStop 同一实例，
+// 两者可混用。DisableGRPC 时返回 nil。
 //
 // 与 Run 的分工：Run 全托管（自带 listener/等待/关停）；GRPCServer + 自管
 // Serve 保住 server.New 的装配与启动断言，把传输层生命周期留给宿主框架
-// （lynxgrpc 自建 grpc.Server，不收预构建实例，因此以裸 server 形态交接）。
+// （igniti 的 contrib/grpc.New(srv, ln) 接收预构建 *grpc.Server）。
 func (s *Server) GRPCServer() *grpc.Server {
 	return s.externalServer
 }
 
 // HTTPHandler 返回装配完成的 HTTP handler（gateway + extra routes + 全局
-// 中间件 + body limit），供 lynxhttp 等自有 HTTP runner 挂载：
+// 中间件 + body limit），供 igniti 的 contrib/basics/http.New(srv, ln) 等
+// 宿主 HTTP 适配器挂载：
 //
 //	srv, _ := server.New(ctx, cfg)
-//	http := lynxhttp.NewServer(srv.HTTPHandler(), lynxhttp.WithAddr(":8080"))
+//	httpSrv := &http.Server{Handler: srv.HTTPHandler()}
+//	unit := ignitihttp.New(httpSrv, ln)
 //
 // 首次调用启动 in-process 内部 gRPC（bufconn）并置 health SERVING；此后
 // Run 不会重复启动。传输层超时（ReadHeaderTimeout 等）在该模式下由调用方
 // 的 http.Server 决定，Config 中对应字段不生效。DisableHTTP 时返回 nil。
+//
+// 直接把 *Server 交给 igniti.Run 更简单（Run/Shutdown 满足 igniti.Unit
+// 契约）；使用本逃生口时，调优后的宿主仍需在关停时调用 srv.Shutdown，
+// 以释放 TLS/GRPCOptions 场景下的内部 server 与 gateway 连接。
 func (s *Server) HTTPHandler() http.Handler {
 	if s.cfg.DisableHTTP {
 		return nil
@@ -1032,6 +1044,13 @@ func (s *Server) Addrs() (grpcAddr, httpAddr string) {
 	return s.grpcAddr, s.httpAddr
 }
 
+// Run 启动监听并阻塞运行，直到 ctx 取消或内部 Serve 失败。
+//
+// Run/Shutdown 满足 igniti.Unit 契约（结构化满足，无需 import igniti）：
+// 可直接交给 igniti.Run(ctx, []igniti.Unit{srv}, ...)。ctx 取消（优雅停止）
+// 时 Run 等待关停完成并返回 nil；关停失败只记日志、由 Shutdown 返回错误
+// （单独调用 Run 时也可在返回后再次调用 Shutdown 取回该错误）。Serve 失败
+// 等运行期异常仍由 Run 返回错误并触发关停。Shutdown 幂等、与 Run 并发安全。
 func (s *Server) Run(ctx context.Context) error {
 	if s == nil {
 		return fmt.Errorf("server: nil Server")
@@ -1054,7 +1073,7 @@ func (s *Server) Run(ctx context.Context) error {
 		s.grpcAddr = lis.Addr().String()
 		s.mu.Unlock()
 		go func() {
-			if err := s.externalServer.Serve(lis); err != nil {
+			if err := s.externalServer.Serve(lis); err != nil && !errors.Is(err, grpc.ErrServerStopped) {
 				errCh <- err
 			}
 		}()
@@ -1067,7 +1086,9 @@ func (s *Server) Run(ctx context.Context) error {
 		}
 		lis, err := net.Listen("tcp", addr)
 		if err != nil {
-			_ = s.Shutdown(context.Background())
+			if serr := s.shutdownWithTimeout(); serr != nil {
+				s.logger.Error("server shutdown failed", "error", serr)
+			}
 			return err
 		}
 		if s.cfg.TLS != nil {
@@ -1089,23 +1110,64 @@ func (s *Server) Run(ctx context.Context) error {
 	s.logger.Info("server started", "grpc", grpcLisAddr(grpcLis), "http", listenerAddr(httpLis))
 	select {
 	case <-ctx.Done():
-		shutdownCtx := context.Background()
-		if s.cfg.ShutdownTimeout > 0 {
-			var cancel context.CancelFunc
-			shutdownCtx, cancel = context.WithTimeout(shutdownCtx, s.cfg.ShutdownTimeout)
-			defer cancel()
+		if err := s.shutdownWithTimeout(); err != nil {
+			s.logger.Error("server shutdown failed", "error", err)
 		}
-		return s.Shutdown(shutdownCtx)
+		return nil
+	case <-s.shutdownDone:
+		return nil
 	case err := <-errCh:
-		_ = s.Shutdown(context.Background())
+		if serr := s.shutdownWithTimeout(); serr != nil {
+			s.logger.Error("server shutdown failed", "error", serr)
+		}
 		return err
 	}
 }
 
+// shutdownWithTimeout 用 Config.ShutdownTimeout 组成内部分享的关停预算；
+// 0 表示不设超时（保持原语义）。
+func (s *Server) shutdownWithTimeout() error {
+	ctx := context.Background()
+	if s.cfg.ShutdownTimeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, s.cfg.ShutdownTimeout)
+		defer cancel()
+	}
+	return s.Shutdown(ctx)
+}
+
+// Shutdown 优雅关停并释放 server 持有的全部传输资源。
+//
+// 首次调用启动唯一一次关停流程；并发或重复调用会等待同一流程完成（各自
+// 的 ctx 只决定自己愿意等多久，超时会取消关停 ctx 强制断开并返回包装后的
+// ctx.Err()）。ctx 预算耗尽时 HTTP 强制 Close、gRPC 强制 Stop，并返回包含
+// ctx.Err() 的错误；成功时返回 nil。
 func (s *Server) Shutdown(ctx context.Context) error {
 	if s == nil {
 		return nil
 	}
+	s.shutdownOnce.Do(func() {
+		shutdownCtx, cancel := context.WithCancel(ctx)
+		s.shutdownCancel = cancel
+		go func() {
+			defer close(s.shutdownDone)
+			s.shutdownErr = s.doShutdown(shutdownCtx)
+		}()
+	})
+	select {
+	case <-s.shutdownDone:
+		return s.shutdownErr
+	case <-ctx.Done():
+		s.shutdownCancel()
+		<-s.shutdownDone
+		if s.shutdownErr != nil {
+			return errors.Join(fmt.Errorf("server: shutdown: %w", ctx.Err()), s.shutdownErr)
+		}
+		return fmt.Errorf("server: shutdown: %w", ctx.Err())
+	}
+}
+
+func (s *Server) doShutdown(ctx context.Context) error {
 	if s.health != nil {
 		s.health.SetServingStatus("", healthpb.HealthCheckResponse_NOT_SERVING)
 	}
@@ -1113,6 +1175,7 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	if s.httpServer != nil {
 		if err := s.httpServer.Shutdown(ctx); err != nil {
 			errs = append(errs, fmt.Errorf("server: http shutdown: %w", err))
+			_ = s.httpServer.Close() // 预算耗尽强制断开剩余连接
 		}
 	}
 	servers := []*grpc.Server{s.externalServer, s.internalServer}
@@ -1134,7 +1197,8 @@ func (s *Server) Shutdown(ctx context.Context) error {
 		case <-done:
 		case <-ctx.Done():
 			srv.Stop()
-			errs = append(errs, ctx.Err())
+			<-done
+			errs = append(errs, fmt.Errorf("server: grpc shutdown: %w", ctx.Err()))
 		}
 	}
 	if s.conn != nil {
