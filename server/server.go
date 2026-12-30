@@ -993,7 +993,7 @@ func (s *Server) GRPCServer() *grpc.Server {
 }
 
 // HTTPHandler 返回装配完成的 HTTP handler（gateway + extra routes + 全局
-// 中间件 + body limit），供 igniti 的 contrib/basics/http.New(srv, ln) 等
+// 中间件 + body limit），供 igniti 的 contrib/builtin/http.New(srv, ln) 等
 // 宿主 HTTP 适配器挂载：
 //
 //	srv, _ := server.New(ctx, cfg)
@@ -1004,9 +1004,9 @@ func (s *Server) GRPCServer() *grpc.Server {
 // Run 不会重复启动。传输层超时（ReadHeaderTimeout 等）在该模式下由调用方
 // 的 http.Server 决定，Config 中对应字段不生效。DisableHTTP 时返回 nil。
 //
-// 直接把 *Server 交给 igniti.Run 更简单（Run/Shutdown 满足 igniti.Unit
-// 契约）；使用本逃生口时，调优后的宿主仍需在关停时调用 srv.Shutdown，
-// 以释放 TLS/GRPCOptions 场景下的内部 server 与 gateway 连接。
+// 直接把 *Server 交给 igniti.Run 更简单（Up/Down 满足 igniti.Unit 契约，旧的
+// Run/Shutdown 仍可调用）；使用本逃生口时，调优后的宿主仍需在关停时调用
+// srv.Shutdown，以释放 TLS/GRPCOptions 场景下的内部 server 与 gateway 连接。
 func (s *Server) HTTPHandler() http.Handler {
 	if s.cfg.DisableHTTP {
 		return nil
@@ -1046,7 +1046,7 @@ func (s *Server) Addrs() (grpcAddr, httpAddr string) {
 
 // Run 启动监听并阻塞运行，直到 ctx 取消或内部 Serve 失败。
 //
-// Run/Shutdown 满足 igniti.Unit 契约（结构化满足，无需 import igniti）：
+// Up/Down 满足 igniti v0.4 Unit 契约（结构化满足，无需 import igniti）；
 // 可直接交给 igniti.Run(ctx, []igniti.Unit{srv}, ...)。ctx 取消（优雅停止）
 // 时 Run 等待关停完成并返回 nil；关停失败只记日志、由 Shutdown 返回错误
 // （单独调用 Run 时也可在返回后再次调用 Shutdown 取回该错误）。Serve 失败
@@ -1166,6 +1166,12 @@ func (s *Server) Shutdown(ctx context.Context) error {
 		return fmt.Errorf("server: shutdown: %w", ctx.Err())
 	}
 }
+
+// Up adapts Server to the igniti v0.4 Unit contract while retaining Run.
+func (s *Server) Up(ctx context.Context) error { return s.Run(ctx) }
+
+// Down adapts Server to the igniti v0.4 Unit contract while retaining Shutdown.
+func (s *Server) Down(ctx context.Context) error { return s.Shutdown(ctx) }
 
 func (s *Server) doShutdown(ctx context.Context) error {
 	if s.health != nil {

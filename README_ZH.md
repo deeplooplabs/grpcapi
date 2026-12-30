@@ -181,9 +181,9 @@ if err := interceptor.AssertAllRegisteredHavePolicy(srv, set); err != nil {
 
 ### 5. 交给 igniti 托管（可选）
 
-`*server.Server` 在结构上满足 igniti 的 `Unit` 契约（`Run(ctx) error` /
-`Shutdown(ctx) error`），无需 import igniti，同一个装配好的 server 可直接
-交给 `igniti.Run`：
+`*server.Server` 在结构上满足 igniti v0.4 的 `Unit` 契约（`Up(ctx) error` /
+`Down(ctx) error`），无需 import igniti，同一个装配好的 server 可直接交给
+`igniti.Run`。旧的 `Run` / `Shutdown` 方法仍保留：
 
 ```go
 srv, err := server.New(ctx, cfg)
@@ -197,11 +197,12 @@ err = igniti.Run(ctx,
 )
 ```
 
-`Run` 在优雅取消时返回 `nil`；关停失败由 `Shutdown` 返回（`Run` 同时记日志），
-不污染 igniti 的聚合结果。`Shutdown` 幂等且与 `Run` 并发安全；预算耗尽时强制
-断开 HTTP / gRPC 连接。若需要宿主分别托管传输层，`srv.GRPCServer()` 与
-`srv.HTTPHandler()` 可配合 igniti 的 `contrib/grpc`、`contrib/basics/http`
-适配器（收尾时记得调用 `srv.Shutdown` 释放内部 server 与 gateway 连接）。
+`Up` 委托给 `Run`，优雅取消时返回 `nil`；关停失败由 `Down` / `Shutdown` 返回
+（`Run` 同时记日志），不污染 igniti 的聚合结果。`Down` 委托给幂等且与 `Run`
+并发安全的 `Shutdown`；预算耗尽时强制断开 HTTP / gRPC 连接。若需要宿主分别托管
+传输层，`srv.GRPCServer()` 与 `srv.HTTPHandler()` 可配合 igniti 的
+`contrib/grpc`、`contrib/builtin/http` 适配器（收尾时记得调用 `srv.Shutdown`
+释放内部 server 与 gateway 连接）。
 
 ## 守卫测试
 

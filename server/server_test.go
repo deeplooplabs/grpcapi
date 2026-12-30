@@ -663,16 +663,22 @@ func TestServerServesOpenAPIDoc(t *testing.T) {
 	}
 }
 
-// igniti.Unit 是结构化接口（不 import igniti 也能在编译期确认形状）。
+// igniti v0.4 Unit 是结构化接口（不 import igniti 也能在编译期确认形状）。
 type ignitiUnit interface {
+	Up(ctx context.Context) error
+	Down(ctx context.Context) error
+}
+
+type legacyLifecycle interface {
 	Run(ctx context.Context) error
 	Shutdown(ctx context.Context) error
 }
 
 var _ ignitiUnit = (*server.Server)(nil)
+var _ legacyLifecycle = (*server.Server)(nil)
 
 // TestServerAsIgnitiUnit 模拟 igniti.Run 的并发关停时序：取消 workCtx 后
-// 并发调用 Shutdown(stopCtx)。Server 必须幂等、无竞态，Run 返回 nil。
+// 并发调用 Down(stopCtx)。Server 必须幂等、无竞态，Up 返回 nil。
 func TestServerAsIgnitiUnit(t *testing.T) {
 	s, err := server.New(context.Background(), server.Config{
 		Policy:               testSet(t),
@@ -687,7 +693,7 @@ func TestServerAsIgnitiUnit(t *testing.T) {
 	}
 	workCtx, cancelWork := context.WithCancel(context.Background())
 	runDone := make(chan error, 1)
-	go func() { runDone <- s.Run(workCtx) }()
+	go func() { runDone <- s.Up(workCtx) }()
 
 	var httpAddr string
 	deadline := time.Now().Add(5 * time.Second)
@@ -714,13 +720,13 @@ func TestServerAsIgnitiUnit(t *testing.T) {
 		t.Fatalf("ping status=%d body=%s", resp.StatusCode, body)
 	}
 
-	// igniti 停止阶段：先取消 workCtx，再以独立预算并发调用 Shutdown。
+	// igniti 停止阶段：先取消 workCtx，再以独立预算并发调用 Down。
 	cancelWork()
 	stopCtx, cancelStop := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancelStop()
 	shutdownErrCh := make(chan error, 2)
-	go func() { shutdownErrCh <- s.Shutdown(stopCtx) }()
-	go func() { shutdownErrCh <- s.Shutdown(stopCtx) }()
+	go func() { shutdownErrCh <- s.Down(stopCtx) }()
+	go func() { shutdownErrCh <- s.Down(stopCtx) }()
 
 	select {
 	case err := <-runDone:

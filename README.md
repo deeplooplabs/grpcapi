@@ -196,9 +196,10 @@ if err := interceptor.AssertAllRegisteredHavePolicy(srv, set); err != nil {
 
 ### 5. Run under igniti (optional)
 
-`*server.Server` implements the igniti `Unit` contract structurally
-(`Run(ctx) error` / `Shutdown(ctx) error`) without importing igniti, so the
-same assembled server can be supervised by `igniti.Run`:
+`*server.Server` implements the igniti v0.4 `Unit` contract structurally
+(`Up(ctx) error` / `Down(ctx) error`) without importing igniti, so the same
+assembled server can be supervised by `igniti.Run`. The legacy `Run` and
+`Shutdown` methods remain available:
 
 ```go
 srv, err := server.New(ctx, cfg)
@@ -212,13 +213,13 @@ err = igniti.Run(ctx,
 )
 ```
 
-`Run` returns `nil` on graceful cancellation; shutdown failures are reported
-by `Shutdown` (and logged by `Run`) so igniti's aggregate result stays clean.
-`Shutdown` is idempotent, concurrency-safe with `Run`, and force-closes HTTP /
-gRPC connections when the shutdown budget expires. If your host framework
-needs to own the transports separately, `srv.GRPCServer()` and
-`srv.HTTPHandler()` pair with igniti's `contrib/grpc` and
-`contrib/basics/http` adapters (remember to call `srv.Shutdown` on teardown to
+`Up` delegates to `Run`, which returns `nil` on graceful cancellation; shutdown
+failures are reported by `Down`/`Shutdown` (and logged by `Run`) so igniti's
+aggregate result stays clean. `Down` delegates to idempotent, concurrency-safe
+`Shutdown`, which force-closes HTTP / gRPC connections when the shutdown budget
+expires. If your host framework needs to own the transports separately,
+`srv.GRPCServer()` and `srv.HTTPHandler()` pair with igniti's `contrib/grpc` and
+`contrib/builtin/http` adapters (remember to call `srv.Shutdown` on teardown to
 release the internal server and gateway connection).
 
 ## Testing guards
