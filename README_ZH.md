@@ -4,7 +4,7 @@
 
 grpcapi 把「proto 声明 API + grpc-gateway 暴露」模式固化为可复用库：策略收集 +
 fail-closed 启动断言、认证/授权、标准拦截器链、gateway 装配件、守卫测试 helper。
-属于 [igniti](https://github.com/deeplooplabs/igniti) 生态，但不依赖 igniti——
+属于 [orbit](https://github.com/deeplooplabs/orbit) 生态，但不依赖 orbit——
 直接依赖只有 gRPC 生态（grpc、grpc-gateway、protobuf、jwt、protovalidate）。
 
 ## 特性
@@ -179,28 +179,28 @@ if err := interceptor.AssertAllRegisteredHavePolicy(srv, set); err != nil {
 }
 ```
 
-### 5. 交给 igniti 托管（可选）
+### 5. 交给 orbit 托管（可选）
 
-`*server.Server` 在结构上满足 igniti v0.4 的 `Unit` 契约（`Up(ctx) error` /
-`Down(ctx) error`），无需 import igniti，同一个装配好的 server 可直接交给
-`igniti.Run`。旧的 `Run` / `Shutdown` 方法仍保留：
+`*server.Server` 在结构上满足 orbit v0.5 的 `Unit` 契约（`Up(ctx) error` /
+`Down(ctx) error`），无需 import orbit，同一个装配好的 server 可直接交给
+`orbit.Run`。旧的 `Run` / `Shutdown` 方法仍保留：
 
 ```go
 srv, err := server.New(ctx, cfg)
 if err != nil {
     log.Fatal(err)
 }
-err = igniti.Run(ctx,
-    []igniti.Unit{igniti.Named("grpcapi", srv)},
-    igniti.WithSignals(os.Interrupt, syscall.SIGTERM),
-    igniti.WithShutdownTimeout(10*time.Second),
+err = orbit.Run(ctx,
+    []orbit.Unit{orbit.Named("grpcapi", srv)},
+    orbit.WithSignals(os.Interrupt, syscall.SIGTERM),
+    orbit.WithShutdownTimeout(10*time.Second),
 )
 ```
 
 `Up` 委托给 `Run`，优雅取消时返回 `nil`；关停失败由 `Down` / `Shutdown` 返回
-（`Run` 同时记日志），不污染 igniti 的聚合结果。`Down` 委托给幂等且与 `Run`
+（`Run` 同时记日志），不污染 orbit 的聚合结果。`Down` 委托给幂等且与 `Run`
 并发安全的 `Shutdown`；预算耗尽时强制断开 HTTP / gRPC 连接。若需要宿主分别托管
-传输层，`srv.GRPCServer()` 与 `srv.HTTPHandler()` 可配合 igniti 的
+传输层，`srv.GRPCServer()` 与 `srv.HTTPHandler()` 可配合 orbit 的
 `contrib/grpc`、`contrib/builtin/http` 适配器（收尾时记得调用 `srv.Shutdown`
 释放内部 server 与 gateway 连接）。
 

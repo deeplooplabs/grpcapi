@@ -27,18 +27,18 @@
 // 避免把传输凭证带进进程内回环。因此 Registration.RegisterGRPC 可能被
 // 调用两次——回调必须复用同一个 service 实现，不要每次新建带状态对象。
 //
-// # igniti 集成
+// # orbit 集成
 //
-// *Server 的 Up/Down 满足 igniti v0.4 Unit 契约（结构化满足，无需 import
-// igniti），可直接交给 igniti.Run；Run/Shutdown 旧方法仍保留：
+// *Server 的 Up/Down 满足 orbit v0.5 Unit 契约（结构化满足，无需 import
+// orbit），可直接交给 orbit.Run；Run/Shutdown 旧方法仍保留：
 //
 //	srv, _ := server.New(ctx, cfg)
-//	err := igniti.Run(ctx, []igniti.Unit{igniti.Named("grpcapi", srv)},
-//	    igniti.WithShutdownTimeout(10*time.Second))
+//	err := orbit.Run(ctx, []orbit.Unit{orbit.Named("grpcapi", srv)},
+//	    orbit.WithShutdownTimeout(10*time.Second))
 //
 // ctx 取消时 Up（委托给 Run）返回 nil，关停错误由 Down（委托给 Shutdown）
 // 返回；并发/重复 Shutdown 幂等，预算耗尽时 HTTP 强制 Close、gRPC 强制 Stop。
-// 需要宿主框架分别托管传输层时，用 GRPCServer / HTTPHandler 配合 igniti 的
+// 需要宿主框架分别托管传输层时，用 GRPCServer / HTTPHandler 配合 orbit 的
 // contrib/grpc 与 contrib/builtin/http 适配器。
 //
 // # 逃生口

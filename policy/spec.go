@@ -1,6 +1,6 @@
 // Package policy 定义 proto 注解声明的 API 策略 IR：策略、暴露面、操作、
 // 词表与可注册的谓词。包本身只依赖 protobuf 反射与 principal，不依赖
-// grpc/igniti/gateway，便于 domain 层直接使用。
+// grpc/orbit/gateway，便于 domain 层直接使用。
 package policy
 
 import (

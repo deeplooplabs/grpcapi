@@ -981,30 +981,30 @@ func (s *Server) Routes() []surface.RouteInfo {
 }
 
 // GRPCServer 返回装配完成的对外 gRPC server（服务注册、拦截器链、health、
-// 反射）。供 igniti 等宿主框架的 gRPC 适配器驱动生命周期：调用方自管
+// 反射）。供 orbit 等宿主框架的 gRPC 适配器驱动生命周期：调用方自管
 // listener 与 Serve/GracefulStop；Server.Shutdown 会 GracefulStop 同一实例，
 // 两者可混用。DisableGRPC 时返回 nil。
 //
 // 与 Run 的分工：Run 全托管（自带 listener/等待/关停）；GRPCServer + 自管
 // Serve 保住 server.New 的装配与启动断言，把传输层生命周期留给宿主框架
-// （igniti 的 contrib/grpc.New(srv, ln) 接收预构建 *grpc.Server）。
+// （orbit 的 contrib/grpc.New(srv, ln) 接收预构建 *grpc.Server）。
 func (s *Server) GRPCServer() *grpc.Server {
 	return s.externalServer
 }
 
 // HTTPHandler 返回装配完成的 HTTP handler（gateway + extra routes + 全局
-// 中间件 + body limit），供 igniti 的 contrib/builtin/http.New(srv, ln) 等
+// 中间件 + body limit），供 orbit 的 contrib/builtin/http.New(srv, ln) 等
 // 宿主 HTTP 适配器挂载：
 //
 //	srv, _ := server.New(ctx, cfg)
 //	httpSrv := &http.Server{Handler: srv.HTTPHandler()}
-//	unit := ignitihttp.New(httpSrv, ln)
+//	unit := orbithttp.New(httpSrv, ln)
 //
 // 首次调用启动 in-process 内部 gRPC（bufconn）并置 health SERVING；此后
 // Run 不会重复启动。传输层超时（ReadHeaderTimeout 等）在该模式下由调用方
 // 的 http.Server 决定，Config 中对应字段不生效。DisableHTTP 时返回 nil。
 //
-// 直接把 *Server 交给 igniti.Run 更简单（Up/Down 满足 igniti.Unit 契约，旧的
+// 直接把 *Server 交给 orbit.Run 更简单（Up/Down 满足 orbit.Unit 契约，旧的
 // Run/Shutdown 仍可调用）；使用本逃生口时，调优后的宿主仍需在关停时调用
 // srv.Shutdown，以释放 TLS/GRPCOptions 场景下的内部 server 与 gateway 连接。
 func (s *Server) HTTPHandler() http.Handler {
@@ -1046,8 +1046,8 @@ func (s *Server) Addrs() (grpcAddr, httpAddr string) {
 
 // Run 启动监听并阻塞运行，直到 ctx 取消或内部 Serve 失败。
 //
-// Up/Down 满足 igniti v0.4 Unit 契约（结构化满足，无需 import igniti）；
-// 可直接交给 igniti.Run(ctx, []igniti.Unit{srv}, ...)。ctx 取消（优雅停止）
+// Up/Down 满足 orbit v0.5 Unit 契约（结构化满足，无需 import orbit）；
+// 可直接交给 orbit.Run(ctx, []orbit.Unit{srv}, ...)。ctx 取消（优雅停止）
 // 时 Run 等待关停完成并返回 nil；关停失败只记日志、由 Shutdown 返回错误
 // （单独调用 Run 时也可在返回后再次调用 Shutdown 取回该错误）。Serve 失败
 // 等运行期异常仍由 Run 返回错误并触发关停。Shutdown 幂等、与 Run 并发安全。
@@ -1167,10 +1167,10 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	}
 }
 
-// Up adapts Server to the igniti v0.4 Unit contract while retaining Run.
+// Up adapts Server to the orbit v0.5 Unit contract while retaining Run.
 func (s *Server) Up(ctx context.Context) error { return s.Run(ctx) }
 
-// Down adapts Server to the igniti v0.4 Unit contract while retaining Shutdown.
+// Down adapts Server to the orbit v0.5 Unit contract while retaining Shutdown.
 func (s *Server) Down(ctx context.Context) error { return s.Shutdown(ctx) }
 
 func (s *Server) doShutdown(ctx context.Context) error {

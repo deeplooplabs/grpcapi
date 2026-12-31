@@ -496,9 +496,9 @@ func TestServerHTTPBodyLimitDecoupled(t *testing.T) {
 	}
 }
 
-// igniti 形态集成：宿主框架用自己的 http.Server 包住 HTTPHandler、自管 gRPC
+// orbit 形态集成：宿主框架用自己的 http.Server 包住 HTTPHandler、自管 gRPC
 // listener——server.New 只负责装配与启动断言,不与宿主 runner 争夺生命周期。
-func TestServerIgnitiStyleIntegration(t *testing.T) {
+func TestServerOrbitStyleIntegration(t *testing.T) {
 	s, err := server.New(context.Background(), server.Config{
 		Policy:               testSet(t),
 		Services:             []server.Registration{testRegistration(t)},
@@ -521,7 +521,7 @@ func TestServerIgnitiStyleIntegration(t *testing.T) {
 	}
 	go func() { _ = grpcSrv.Serve(grpcLis) }()
 
-	// HTTP 侧：httptest.NewServer 正是 igniti 的 http.New(srv, ln) 适配形态
+	// HTTP 侧：httptest.NewServer 正是 orbit 的 http.New(srv, ln) 适配形态
 	//（外部 http.Server 包住我们的 handler）。
 	handler := s.HTTPHandler()
 	if handler == nil {
@@ -663,8 +663,8 @@ func TestServerServesOpenAPIDoc(t *testing.T) {
 	}
 }
 
-// igniti v0.4 Unit 是结构化接口（不 import igniti 也能在编译期确认形状）。
-type ignitiUnit interface {
+// orbit v0.5 Unit 是结构化接口（不 import orbit 也能在编译期确认形状）。
+type orbitUnit interface {
 	Up(ctx context.Context) error
 	Down(ctx context.Context) error
 }
@@ -674,12 +674,12 @@ type legacyLifecycle interface {
 	Shutdown(ctx context.Context) error
 }
 
-var _ ignitiUnit = (*server.Server)(nil)
+var _ orbitUnit = (*server.Server)(nil)
 var _ legacyLifecycle = (*server.Server)(nil)
 
-// TestServerAsIgnitiUnit 模拟 igniti.Run 的并发关停时序：取消 workCtx 后
+// TestServerAsOrbitUnit 模拟 orbit.Run 的并发关停时序：取消 workCtx 后
 // 并发调用 Down(stopCtx)。Server 必须幂等、无竞态，Up 返回 nil。
-func TestServerAsIgnitiUnit(t *testing.T) {
+func TestServerAsOrbitUnit(t *testing.T) {
 	s, err := server.New(context.Background(), server.Config{
 		Policy:               testSet(t),
 		Services:             []server.Registration{testRegistration(t)},
@@ -720,7 +720,7 @@ func TestServerAsIgnitiUnit(t *testing.T) {
 		t.Fatalf("ping status=%d body=%s", resp.StatusCode, body)
 	}
 
-	// igniti 停止阶段：先取消 workCtx，再以独立预算并发调用 Down。
+	// orbit 停止阶段：先取消 workCtx，再以独立预算并发调用 Down。
 	cancelWork()
 	stopCtx, cancelStop := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancelStop()
@@ -753,7 +753,7 @@ func TestServerAsIgnitiUnit(t *testing.T) {
 }
 
 // TestServerShutdownDeadlineForcesHTTPClose：HTTP 预算耗尽必须强制断开在途
-// 请求（igniti Unit 契约：预算到期主动强制收尾并返回错误）。
+// 请求（orbit Unit 契约：预算到期主动强制收尾并返回错误）。
 func TestServerShutdownDeadlineForcesHTTPClose(t *testing.T) {
 	entered := make(chan struct{})
 	s, err := server.New(context.Background(), server.Config{
@@ -826,7 +826,7 @@ func TestServerShutdownDeadlineForcesHTTPClose(t *testing.T) {
 }
 
 // TestServerRunGracefulCancelReturnsNilEvenOnShutdownError：Run 在 ctx 取消
-// 路径按 igniti 契约返回 nil；关停错误保留在 Shutdown 返回值中可查。
+// 路径按 orbit 契约返回 nil；关停错误保留在 Shutdown 返回值中可查。
 func TestServerRunGracefulCancelReturnsNilEvenOnShutdownError(t *testing.T) {
 	entered := make(chan struct{})
 	s, err := server.New(context.Background(), server.Config{

@@ -2048,7 +2048,7 @@ method、path、label、exposure，让「路由到底挂了什么」不再靠猜
 | 校验器 | `interceptor.NewValidate()` | protovalidate 内置 | 其他校验库 |
 | 链顺序 | `interceptor.Stage` | 内置顺序常量 | recovery/metrics/custom |
 | proto 路由装配 | `server.Registration` | `server.New` 自动装配 | gRPC 注册 + gateway 注册 + descriptor |
-| 自有 runner 集成 | `Server.GRPCServer()` / `Server.HTTPHandler()`；`*Server` 直接满足 igniti `Unit` | 裸 server / handler 交接或 `igniti.Run` 直接托管 | igniti 等宿主框架驱动生命周期,保留装配与启动断言 |
+| 自有 runner 集成 | `Server.GRPCServer()` / `Server.HTTPHandler()`；`*Server` 直接满足 orbit `Unit` | 裸 server / handler 交接或 `orbit.Run` 直接托管 | orbit 等宿主框架驱动生命周期,保留装配与启动断言 |
 | 多 API / 前缀 | `server.APIConfig` | 单 API 面 | 按前缀/API 面拆 mux |
 | 额外 HTTP 路由 | `server.ExtraRoute` | 无 | health/webhook/static 等逃生口 |
 | HTTP 中间件 | `server.HTTPMiddleware` | 无内置（body limit/CSRF/access log 由 server 自动挂） | 全局/API 面作用域 |

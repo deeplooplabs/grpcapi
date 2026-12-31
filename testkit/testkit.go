@@ -72,7 +72,7 @@ func NewServer(t testing.TB, cfg server.Config) *Server {
 		}
 		select {
 		case err := <-done:
-			// Run 在 ctx 取消路径按 igniti.Unit 契约返回 nil；Serve 异常等
+			// Run 在 ctx 取消路径按 orbit.Unit 契约返回 nil；Serve 异常等
 			// 运行期失败仍返回非 nil，测试必须看到。
 			if err != nil {
 				t.Errorf("testkit: server.Run after cancel: %v", err)
